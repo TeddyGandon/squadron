@@ -1,5 +1,11 @@
 # Squadron Changelog
 
+## 2026-12-01
+
+- The agents no longer loop on a pull request for ever. The coder fixes blocking reviews at most 3 times and test failures at most 2 times per pull request; after that it comments that it reached the limit and a person takes over. Re-applying `agent:coder` after that comment gives the agents a new budget.
+- Each Copilot session has a time limit (requirements check 15 minutes, implementation 45, conflict resolution 30, fixes 30, review 20, tests 30), so a stuck agent cannot keep spending. A session that runs over fails and is reported like any other failure.
+- Refinement (the coder's requirements check) costs less. It always runs on the least expensive model listed in `.github/squadron-models.txt` (the first `low` model), whatever the issue's `directive:use-model-*` label, which now applies only to implementation, review, testing, and fixes. An issue gets at most 2 rounds of requirements questions: the second comment says it is the last round, and the next time the issue starts the coder skips the check and implements it as written, making the smallest reasonable assumptions.
+
 ## 2026-11-27
 
 - The coder now documents its work more thoroughly: it writes user-facing documentation as Markdown pages in the `docs/` directory (created if missing, indexed in `docs/README.md`, linked from the root `README.md`) for every new or changed feature, option, configuration key, environment variable, API, or behavior, with a usage example, and adds doc comments to new or changed public functions, classes, and modules. The reviewer treats missing documentation in `docs/`, product docs written elsewhere, or missing doc comments as a blocking finding, so the pull request goes back to the coder until it is documented.
