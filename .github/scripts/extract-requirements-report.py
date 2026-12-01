@@ -42,6 +42,19 @@ def format_requirement(index, requirement):
     return line
 
 
+def refinement_round():
+    """Return (this round's number, max rounds) from the workflow env, or (0, 0) if unset.
+
+    REFINEMENT_ROUND is the number of earlier requirements-check comments on the issue.
+    """
+    try:
+        previous = int(os.environ.get("REFINEMENT_ROUND") or 0)
+        max_rounds = int(os.environ.get("MAX_REFINEMENT_ROUNDS") or 0)
+    except ValueError:
+        return 0, 0
+    return previous + 1, max_rounds
+
+
 def main():
     output_path, comment_path = Path(sys.argv[1]), Path(sys.argv[2])
     report = find_report(output_path.read_text(encoding="utf-8", errors="replace"))
@@ -68,6 +81,18 @@ def main():
             "Answer these points **in the issue title or body** (the coder and tester only read those, not comments), "
             "then add `status:todo` again to queue the issue for the coder.",
         ]
+        round_number, max_rounds = refinement_round()
+        if max_rounds:
+            lines += [
+                "",
+                f"_Refinement round {round_number} of {max_rounds}._"
+                + (
+                    " This was the last round: next time, the coder skips the requirements check and "
+                    "implements the issue as written, making the smallest reasonable assumptions."
+                    if round_number >= max_rounds
+                    else ""
+                ),
+            ]
         comment_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     github_output = os.environ.get("GITHUB_OUTPUT")

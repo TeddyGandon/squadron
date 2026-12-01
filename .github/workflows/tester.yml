@@ -57,6 +57,7 @@ jobs:
           bash "$HELPERS/install-dependencies.sh" || echo '::warning::Dependency installation failed before writing tests.'
 
       - name: Write tests
+        timeout-minutes: 30
         working-directory: product
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}

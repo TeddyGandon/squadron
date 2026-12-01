@@ -53,6 +53,7 @@ jobs:
         run: npm install --global @github/copilot@1.0.105
 
       - name: Review pull request
+        timeout-minutes: 20
         id: review
         working-directory: product
         env:
