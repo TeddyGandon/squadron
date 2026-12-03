@@ -358,6 +358,7 @@ jobs:
           GH_TOKEN: ${{ secrets.SQUADRON_GITHUB_TOKEN }}
           AGENT_LABEL: ''
           SQUADRON_ROLE_MODEL: ${{ vars.SQUADRON_CODER_MODEL }}
+          SQUADRON_FIX_ROLE_MODEL: ${{ vars.SQUADRON_FIX_MODEL }}
         run: |
           bash "$HELPERS/set-agent-label.sh"
           echo "issue-number=${PR_HEAD_REF#squadron/issue-}" >> "$GITHUB_OUTPUT"
@@ -381,15 +382,22 @@ jobs:
       # Cost cap: the coder fixes blocking reviews at most MAX_REVIEW_FIX_ROUNDS times and test
       # failures at most MAX_TEST_FIX_ROUNDS times per pull request, then stops and asks a person.
       # Rounds are counted since the latest stop comment, so re-applying `agent:coder` after a
-      # stop grants a new budget.
+      # stop grants a new budget. The repository variables SQUADRON_MAX_REVIEW_FIX_ROUNDS and
+      # SQUADRON_MAX_TEST_FIX_ROUNDS override the defaults (2 and 1).
       - name: Check fix round limits
         id: limits
         if: steps.feedback.outputs.mode == 'fix'
         env:
           GH_TOKEN: ${{ secrets.SQUADRON_GITHUB_TOKEN }}
-          MAX_REVIEW_FIX_ROUNDS: '3'
-          MAX_TEST_FIX_ROUNDS: '2'
+          MAX_REVIEW_FIX_ROUNDS: ${{ vars.SQUADRON_MAX_REVIEW_FIX_ROUNDS || '2' }}
+          MAX_TEST_FIX_ROUNDS: ${{ vars.SQUADRON_MAX_TEST_FIX_ROUNDS || '1' }}
         run: |
+          for name in MAX_REVIEW_FIX_ROUNDS MAX_TEST_FIX_ROUNDS; do
+            if [[ ! "${!name}" =~ ^[0-9]+$ ]]; then
+              echo "::error::SQUADRON_$name must be a whole number, not '${!name}'."
+              exit 1
+            fi
+          done
           marker='<!-- squadron-round-limit -->'
           SQUADRON_LOGIN="$(gh api user --jq '.login')"
           counts="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
@@ -592,8 +600,10 @@ jobs:
           Automation feedback:
           $FEEDBACK
           PROMPT
+          # Cost: fixes run on SQUADRON_FIX_MODEL (the issue's model label, else the repository
+          # variable SQUADRON_FIX_MODEL, else the cheapest listed model); see read-issue-directives.sh.
           copilot --prompt "$(cat "$RUNNER_TEMP/prompt.txt")" \
-            ${SQUADRON_MODEL:+--model "$SQUADRON_MODEL"} --allow-all-tools --no-ask-user --secret-env-vars=COPILOT_GITHUB_TOKEN --silent
+            ${SQUADRON_FIX_MODEL:+--model "$SQUADRON_FIX_MODEL"} --allow-all-tools --no-ask-user --secret-env-vars=COPILOT_GITHUB_TOKEN --silent
 
       - name: Commit and push fixes
         id: commit

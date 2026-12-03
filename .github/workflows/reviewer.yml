@@ -46,17 +46,67 @@ jobs:
             --json title,body,labels > "$RUNNER_TEMP/issue.json"
           bash "$HELPERS/read-issue-directives.sh" "$RUNNER_TEMP/issue.json"
 
+      # Cost: no AI review when the issue is `directive:fast-track`, when the pull request only
+      # changes documentation, or when it changes at most SQUADRON_SKIP_REVIEW_MAX_LINES lines
+      # (0, the default, turns that last rule off). The pull request is approved as is and goes
+      # to the tester, which still gates the merge.
+      - name: Check whether the AI review can be skipped
+        id: skip
+        working-directory: product
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MAX_LINES: ${{ vars.SQUADRON_SKIP_REVIEW_MAX_LINES || '0' }}
+        run: |
+          if [[ ! "$MAX_LINES" =~ ^[0-9]+$ ]]; then
+            echo "::warning::SQUADRON_SKIP_REVIEW_MAX_LINES must be a whole number, not '$MAX_LINES'; ignoring it."
+            MAX_LINES=0
+          fi
+          mapfile -t files < <(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          # Binary files count as large so they are always reviewed.
+          lines="$(git diff --numstat "$BASE_SHA...$HEAD_SHA" \
+            | awk '{ total += ($1 == "-" ? 1000000 : $1 + $2) } END { print total + 0 }')"
+          docs_only=false
+          if ((${#files[@]} > 0)); then
+            docs_only=true
+            for file in "${files[@]}"; do
+              case "$file" in
+                docs/*|*.md|*.mdx|*.rst|*.adoc) ;;
+                *) docs_only=false; break ;;
+              esac
+            done
+          fi
+          reason=''
+          if [[ "$SQUADRON_FAST_TRACK" == 'true' ]]; then
+            reason='the issue has `directive:fast-track`'
+          elif [[ "$docs_only" == 'true' ]]; then
+            reason='the pull request only changes documentation'
+          elif ((MAX_LINES > 0 && ${#files[@]} > 0 && lines <= MAX_LINES)); then
+            reason="the pull request changes $lines lines, at most the $MAX_LINES set in \`SQUADRON_SKIP_REVIEW_MAX_LINES\`"
+          fi
+          if [[ -z "$reason" ]]; then
+            echo 'skip=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::notice::AI review skipped: ${reason//\`/}."
+          echo 'skip=true' >> "$GITHUB_OUTPUT"
+          printf '## Squadron automated review\n\n**Validated:** true\n\nThe AI review was skipped because %s. The pull request goes straight to the tester, which still gates the merge.\n' \
+            "$reason" > "$RUNNER_TEMP/review-comment.md"
+
       - uses: actions/setup-node@v4
+        if: steps.skip.outputs.skip != 'true'
         with:
           node-version: 22
 
       - name: Install Copilot CLI
+        if: steps.skip.outputs.skip != 'true'
         run: npm install --global @github/copilot@1.0.105
 
       # Cost: after a fix, review only what changed since the last Squadron review (its
       # commit is in a hidden marker), instead of the whole pull request again.
       - name: Find the previous review
         id: previous
+        if: steps.skip.outputs.skip != 'true'
         working-directory: product
         env:
           GH_TOKEN: ${{ secrets.SQUADRON_GITHUB_TOKEN }}
@@ -74,6 +124,7 @@ jobs:
       - name: Review pull request
         timeout-minutes: 20
         id: review
+        if: steps.skip.outputs.skip != 'true'
         working-directory: product
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
@@ -144,8 +195,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SQUADRON_GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
-          STATUS_LABEL: ${{ steps.review.outputs.validated == 'true' && 'status:testing' || 'status:in-progress' }}
-          AGENT_LABEL: ${{ steps.review.outputs.validated == 'true' && 'agent:tester' || 'agent:coder' }}
+          STATUS_LABEL: ${{ (steps.skip.outputs.skip == 'true' || steps.review.outputs.validated == 'true') && 'status:testing' || 'status:in-progress' }}
+          AGENT_LABEL: ${{ (steps.skip.outputs.skip == 'true' || steps.review.outputs.validated == 'true') && 'agent:tester' || 'agent:coder' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           # The next review of this pull request only reviews the changes since this commit.

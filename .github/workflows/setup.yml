@@ -44,6 +44,8 @@ jobs:
           directive_color=d876e3
           create directive:skip-requirements-check "$directive_color" \
             'Squadron: the coder implements the issue without checking its requirements'
+          create directive:fast-track "$directive_color" \
+            'Squadron: small task, no requirements check and no AI review (tests still gate the merge)'
 
           models=()
           while read -r model cost _; do

@@ -8,7 +8,7 @@
 # - Otherwise it starts one issue: first a retry (an active issue someone re-applied
 #   `status:todo` to), else the oldest `status:todo` issue (lowest number). Starting means
 #   setting `status:refinement` (or `status:in-progress` when the issue has
-#   `directive:skip-requirements-check`) and writing `issue` and `title` to GITHUB_OUTPUT for
+#   `directive:skip-requirements-check` or `directive:fast-track`) and writing `issue` and `title` to GITHUB_OUTPUT for
 #   the coder.
 # - Every other `status:todo` issue gets a queue comment once per wait.
 set -euo pipefail
@@ -43,7 +43,7 @@ fi
 
 if [[ -n "$started" ]]; then
   status=status:refinement
-  skip_check='any(.[]; .number == $number and (.labels | index("directive:skip-requirements-check")))'
+  skip_check='any(.[]; .number == $number and (.labels | index("directive:skip-requirements-check") or index("directive:fast-track")))'
   if [[ "$(jq --argjson number "$started" "$skip_check" <<< "$issues")" == 'true' ]]; then
     status=status:in-progress
   fi
