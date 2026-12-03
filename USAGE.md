@@ -40,14 +40,19 @@ Squadron detects the project's languages from the files at the repository root a
 
 ## Mockups
 
-Commit mockups and designs to the repository and reference them in the issue by their path. Every agent uses them:
+Give the agents mockups and designs in either of two ways:
+
+- **Commit them to the repository** and reference them in the issue by their path.
+- **Attach them to the issue as images**, without committing anything: in Squadron Vibe, add them in the issue form's **Artifacts** block. Each image is stored on the issue as an HTML [issue artifact](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/using-artifacts-with-issues) that contains it. Before each agent runs, Squadron saves these images to the agent's working folder (`.squadron/issue-images/`, never committed) and lists them in its instructions with their names and alt text. Give each image a name and alt text that say which screen or state it shows. Issue artifacts are a GitHub preview feature: if GitHub cannot list them, the run continues without the images and shows a warning.
+
+Every agent uses them:
 
 - The requirements check reads them instead of asking about what they show.
 - The coder treats mockups as requirements. It lists each screen's layout, texts, and states before coding, and reuses the project's components. When the app can run, it compares a screenshot of its result with the mockup and fixes the differences.
 - The reviewer checks that every element and text in the mockups is implemented.
 - The tester takes its screenshots at the mockup's size, of the same screens.
 
-For the best results, say in the issue which mockup (or page) shows which screen or state, and which source wins if the mockup and the text disagree. Links to Figma, Google Drive, or other private sites cannot be opened by the agents: export the frames and commit them to the repository.
+For the best results, say in the issue which mockup (or page) shows which screen or state, and which source wins if the mockup and the text disagree. Links to Figma, Google Drive, or other private sites cannot be opened by the agents, nor can images pasted into the issue body on github.com: export the frames, then commit them to the repository or attach them as images.
 
 ## Screenshots of the result
 
