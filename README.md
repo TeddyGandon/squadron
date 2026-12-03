@@ -8,7 +8,7 @@
 
 **A GitHub Actions template for a three-agent engineering workflow.**
 
-Squadron turns labeled GitHub issues into a coordinated implementation, review, and test cycle. It uses issue labels for status tracking, so it does not require a GitHub Project.
+Squadron turns labeled GitHub issues into a coordinated implementation, review, and test cycle. It uses issue labels for status tracking, so it does not require a GitHub Project. It works with JavaScript/TypeScript, Python, C#/.NET, and Java projects, builds UIs from mockups committed to the repository, and posts screenshots of the result on the issue.
 
 ## The workflow
 

@@ -1,5 +1,16 @@
 # Squadron Changelog
 
+## 2026-12-03
+
+- **Better UIs from mockups.** Commit mockups to the repository and reference them in the issue by path. The coder now treats mockups as requirements: it lists every screen's layout, texts, and states, reuses the project's components, and, when the app can run, compares a screenshot of its result with the mockup and fixes the differences. The reviewer checks that every element of the mockups is implemented. See [Mockups](USAGE.md#mockups).
+- **Screenshots of the result.** When an issue changes a UI, the tester takes screenshots and posts them on the issue in a `Squadron tester screenshots` comment, with captions and the test result. The images are stored on a new `squadron-screenshots` branch, which is never merged.
+- **Fewer questions about obvious details.** The requirements check now chooses a default for anything the repository, the mockups, or common practice settle, and asks at most 5 questions, each explaining why no default works. A question that comes with a proposed answer is no longer asked. The chosen defaults are posted on the issue as `Squadron coder assumptions` and listed in the pull request body.
+- **Fewer AI credits per issue.**
+  - The coder receives the files and decisions found by the requirements check instead of researching again.
+  - After a fix, the reviewer reviews only the new changes, and the tester reruns its existing tests instead of writing them again.
+  - New optional variables `SQUADRON_CODER_MODEL`, `SQUADRON_REVIEWER_MODEL`, and `SQUADRON_TESTER_MODEL` set a default model per role, for example a low-cost model for the tester.
+- **Python, C#/.NET, and Java support**, alongside JavaScript. Squadron detects the stack, sets up the right Python, .NET SDK, or Java version, installs the dependencies (pip, uv, Poetry, Pipenv, dotnet restore, Maven, Gradle), and defaults the test command and test file patterns to the stack's (`python -m pytest`, `dotnet test`, `mvn test`, `./gradlew test`). `SQUADRON_TEST_COMMAND` and `SQUADRON_TEST_PATHS` still override them, and JavaScript projects keep the same defaults. Build outputs (`bin/`, `obj/`, `target/`, `build/`, `.venv/`) are never committed by the agents. See [Supported languages](USAGE.md#supported-languages).
+
 ## 2026-12-01
 
 - The agents no longer loop on a pull request for ever. The coder fixes blocking reviews at most 3 times and test failures at most 2 times per pull request; after that it comments that it reached the limit and a person takes over. Re-applying `agent:coder` after that comment gives the agents a new budget.
