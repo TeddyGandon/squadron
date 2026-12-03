@@ -36,6 +36,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SQUADRON_GITHUB_TOKEN }}
           AGENT_LABEL: ''
+          SQUADRON_ROLE_MODEL: ${{ vars.SQUADRON_REVIEWER_MODEL }}
         run: |
           bash "$HELPERS/set-agent-label.sh"
           echo "number=${PR_HEAD_REF#squadron/issue-}" >> "$GITHUB_OUTPUT"
@@ -52,6 +53,24 @@ jobs:
       - name: Install Copilot CLI
         run: npm install --global @github/copilot@1.0.105
 
+      # Cost: after a fix, review only what changed since the last Squadron review (its
+      # commit is in a hidden marker), instead of the whole pull request again.
+      - name: Find the previous review
+        id: previous
+        working-directory: product
+        env:
+          GH_TOKEN: ${{ secrets.SQUADRON_GITHUB_TOKEN }}
+        run: |
+          SQUADRON_LOGIN="$(gh api user --jq '.login')"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"$SQUADRON_LOGIN\") | select(.body | startswith(\"## Squadron automated review\")) | .body | @json" \
+            | tail -n 1 | jq -r '.' > "$RUNNER_TEMP/previous-review.md"
+          sha="$(grep -oE '<!-- squadron-reviewed:[0-9a-f]{40} -->' "$RUNNER_TEMP/previous-review.md" | grep -oE '[0-9a-f]{40}' || true)"
+          if [[ -n "$sha" && "$sha" != "$(git rev-parse HEAD)" ]] && git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            echo "::notice::Incremental review of the changes since $sha."
+          fi
+
       - name: Review pull request
         timeout-minutes: 20
         id: review
@@ -60,13 +79,30 @@ jobs:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIOUS_SHA: ${{ steps.previous.outputs.sha }}
         run: |
           ISSUE_TITLE="$(jq -r '.title' "$RUNNER_TEMP/issue.json")"
           ISSUE_BODY="$(jq -r '.body // ""' "$RUNNER_TEMP/issue.json")"
+          SCOPE="Inspect all changed files, including documentation, with: git diff $BASE_SHA...$HEAD_SHA
+          (start with git diff --stat $BASE_SHA...$HEAD_SHA and open only what you need)."
+          if [[ -n "$PREVIOUS_SHA" ]]; then
+            PREVIOUS="$(sed '/<!-- squadron-reviewed:/d' "$RUNNER_TEMP/previous-review.md")"
+            SCOPE="A previous Squadron review already covered this pull request up to commit $PREVIOUS_SHA;
+          it is quoted below. This is an incremental review: review the changes since then with
+          git diff $PREVIOUS_SHA...$HEAD_SHA and check that every blocking finding of the previous
+          review is resolved. Open the full change (git diff $BASE_SHA...$HEAD_SHA) only for the
+          context of the parts that changed; do not re-review code that did not change unless the
+          new changes affect it. Keep any previous blocking finding that is still unresolved.
+
+          Previous review:
+          $PREVIOUS"
+          fi
+          MOCKUPS='When the issue references UI mockups (files in this repository), check from the code that
+          every screen element, text, and state they show is implemented (missing elements or wrong
+          text are blocking acceptance-criteria findings; small visual differences are not).'
           cat > "$RUNNER_TEMP/prompt.txt" <<PROMPT
           Review this pull request against the linked issue, which is the requirements source of
-          truth. Inspect all changed files, including documentation, with: git diff $BASE_SHA...$HEAD_SHA
-          Check that relevant docs are updated and accurately describe the behavior, configuration,
+          truth. Check that relevant docs are updated and accurately describe the behavior, configuration,
           and usage in the code; flag missing, stale, or contradictory documentation. User-facing
           documentation must live as Markdown pages in the docs/ directory, each linked from
           docs/README.md. Missing user-facing docs in docs/ for a new or changed feature, option,
@@ -88,6 +124,10 @@ jobs:
           {"validated": true, "summary": "...", "findings": [{"severity": "...", "file": "...", "line": 1, "message": "..."}]}
           Use an empty findings array when there are no findings.
 
+          $MOCKUPS
+
+          $SCOPE
+
           Issue title:
           $ISSUE_TITLE
 
@@ -106,7 +146,10 @@ jobs:
           ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
           STATUS_LABEL: ${{ steps.review.outputs.validated == 'true' && 'status:testing' || 'status:in-progress' }}
           AGENT_LABEL: ${{ steps.review.outputs.validated == 'true' && 'agent:tester' || 'agent:coder' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          # The next review of this pull request only reviews the changes since this commit.
+          printf '\n<!-- squadron-reviewed:%s -->\n' "$HEAD_SHA" >> "$RUNNER_TEMP/review-comment.md"
           gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/review-comment.md"
           bash "$HELPERS/set-issue-status-label.sh"
           bash "$HELPERS/set-agent-label.sh"

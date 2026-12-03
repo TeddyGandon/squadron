@@ -2,7 +2,8 @@
 # Reads the Squadron `directive:*` labels of an issue and exports them to the rest of the job
 # through $GITHUB_ENV:
 #   SQUADRON_SKIP_REQUIREMENTS_CHECK=true|false  (`directive:skip-requirements-check`)
-#   SQUADRON_MODEL=<model id> or empty            (`directive:use-model-<model>-cost-<tier>`)
+#   SQUADRON_MODEL=<model id> or empty            (`directive:use-model-<model>-cost-<tier>`,
+#                                                  else $SQUADRON_ROLE_MODEL when listed)
 # and, whatever the labels, the model the requirements check (refinement) always uses:
 #   SQUADRON_REFINEMENT_MODEL=<model id>          (first `low` model, else first listed model)
 # Usage: read-issue-directives.sh <issue.json from `gh issue view --json labels`>
@@ -44,6 +45,18 @@ while IFS= read -r label; do
       ;;
   esac
 done < <(jq -r '.labels[].name' "$issue_json" | tr -d '\r' | LC_ALL=C sort)
+
+# Without a model label, the role's default model (repository variable SQUADRON_CODER_MODEL,
+# SQUADRON_REVIEWER_MODEL or SQUADRON_TESTER_MODEL, passed as SQUADRON_ROLE_MODEL) applies,
+# for example a low-cost model for the tester. It must be listed in squadron-models.txt.
+role_model="$(tr -d '[:space:]' <<< "${SQUADRON_ROLE_MODEL:-}")"
+if [[ -z "$model" && -n "$role_model" ]]; then
+  if [[ " ${allowed[*]} " == *" directive:use-model-$role_model-cost-"* ]]; then
+    model="$role_model"
+  else
+    echo "::warning::Ignoring the role's default model $role_model: it is not listed in .github/squadron-models.txt."
+  fi
+fi
 
 if [[ "$skip" == 'true' ]]; then
   echo '::notice::directive:skip-requirements-check is set: the requirements check is skipped.'
