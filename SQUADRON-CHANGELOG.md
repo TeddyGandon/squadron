@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- **Even fewer AI credits per issue.**
+  - The agents stop looping sooner: the coder now fixes blocking reviews at most 2 times (was 3) and test failures at most once (was 2) per pull request before asking a person. Change the limits with the new variables `SQUADRON_MAX_REVIEW_FIX_ROUNDS` and `SQUADRON_MAX_TEST_FIX_ROUNDS`.
+  - The coder's review and test fixes now run on the least expensive listed model, unless the issue has a model label. Set the new variable `SQUADRON_FIX_MODEL` to use another model for fixes.
+  - Pull requests that only change documentation skip the AI review and go straight to the tester. Set the new variable `SQUADRON_SKIP_REVIEW_MAX_LINES` to also skip it for pull requests up to that many changed lines.
+  - New issue directive `directive:fast-track` for small tasks: no requirements check and no AI review; the tests still gate the merge. Run **Squadron Setup** (or **Squadron Update**) to create the label.
 - **Better UIs from mockups.** Commit mockups to the repository and reference them in the issue by path. The coder now treats mockups as requirements: it lists every screen's layout, texts, and states, reuses the project's components, and, when the app can run, compares a screenshot of its result with the mockup and fixes the differences. The reviewer checks that every element of the mockups is implemented. See [Mockups](USAGE.md#mockups).
 - **Screenshots of the result.** When an issue changes a UI, the tester takes screenshots and posts them on the issue in a `Squadron tester screenshots` comment, with captions and the test result. The images are stored on a new `squadron-screenshots` branch, which is never merged.
 - **Fewer questions about obvious details.** The requirements check now chooses a default for anything the repository, the mockups, or common practice settle, and asks at most 5 questions, each explaining why no default works. A question that comes with a proposed answer is no longer asked. The chosen defaults are posted on the issue as `Squadron coder assumptions` and listed in the pull request body.
