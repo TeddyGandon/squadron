@@ -45,6 +45,8 @@ jobs:
           gh issue view "${PR_HEAD_REF#squadron/issue-}" --repo "$GITHUB_REPOSITORY" \
             --json title,body,labels > "$RUNNER_TEMP/issue.json"
           bash "$HELPERS/read-issue-directives.sh" "$RUNNER_TEMP/issue.json"
+          # Images attached to the issue as artifacts, saved under product/.squadron/issue-images/.
+          bash "$HELPERS/fetch-issue-images.sh" "${PR_HEAD_REF#squadron/issue-}" product "$RUNNER_TEMP/issue-images.md"
 
       # Cost: no AI review when the issue is `directive:fast-track`, when the pull request only
       # changes documentation, or when it changes at most SQUADRON_SKIP_REVIEW_MAX_LINES lines
@@ -134,6 +136,7 @@ jobs:
         run: |
           ISSUE_TITLE="$(jq -r '.title' "$RUNNER_TEMP/issue.json")"
           ISSUE_BODY="$(jq -r '.body // ""' "$RUNNER_TEMP/issue.json")"
+          ISSUE_IMAGES="$(cat "$RUNNER_TEMP/issue-images.md" 2>/dev/null || true)"
           SCOPE="Inspect all changed files, including documentation, with: git diff $BASE_SHA...$HEAD_SHA
           (start with git diff --stat $BASE_SHA...$HEAD_SHA and open only what you need)."
           if [[ -n "$PREVIOUS_SHA" ]]; then
@@ -148,7 +151,8 @@ jobs:
           Previous review:
           $PREVIOUS"
           fi
-          MOCKUPS='When the issue references UI mockups (files in this repository), check from the code that
+          MOCKUPS='When the issue references UI mockups (files in this repository, or images attached to the
+          issue), check from the code that
           every screen element, text, and state they show is implemented (missing elements or wrong
           text are blocking acceptance-criteria findings; small visual differences are not).'
           cat > "$RUNNER_TEMP/prompt.txt" <<PROMPT
@@ -184,6 +188,8 @@ jobs:
 
           Issue body:
           $ISSUE_BODY
+
+          $ISSUE_IMAGES
           PROMPT
           copilot --prompt "$(cat "$RUNNER_TEMP/prompt.txt")" \
             ${SQUADRON_MODEL:+--model "$SQUADRON_MODEL"} --allow-all-tools --no-ask-user --secret-env-vars=COPILOT_GITHUB_TOKEN --silent \

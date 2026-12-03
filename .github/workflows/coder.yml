@@ -77,6 +77,8 @@ jobs:
           gh issue view "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
             --json title,body,labels > "$RUNNER_TEMP/issue.json"
           bash "$HELPERS/read-issue-directives.sh" "$RUNNER_TEMP/issue.json"
+          # Images attached to the issue as artifacts, saved under product/.squadron/issue-images/.
+          bash "$HELPERS/fetch-issue-images.sh" "$ISSUE_NUMBER" product "$RUNNER_TEMP/issue-images.md"
 
       - uses: actions/setup-node@v4
         with:
@@ -127,6 +129,7 @@ jobs:
           fi
           ISSUE_TITLE="$(jq -r '.title' "$RUNNER_TEMP/issue.json")"
           ISSUE_BODY="$(jq -r '.body // ""' "$RUNNER_TEMP/issue.json")"
+          ISSUE_IMAGES="$(cat "$RUNNER_TEMP/issue-images.md" 2>/dev/null || true)"
           cat > "$RUNNER_TEMP/requirements-prompt.txt" <<PROMPT
           Use the squadron-requirements-checker skill to check whether this GitHub issue has
           complete, unambiguous requirements and scope before implementation. Follow the skill
@@ -140,6 +143,8 @@ jobs:
 
           Issue body:
           $ISSUE_BODY
+
+          $ISSUE_IMAGES
           PROMPT
           # Refinement always runs on the least expensive listed model, whatever the model label.
           copilot --prompt "$(cat "$RUNNER_TEMP/requirements-prompt.txt")" \
@@ -192,6 +197,7 @@ jobs:
         run: |
           ISSUE_TITLE="$(jq -r '.title' "$RUNNER_TEMP/issue.json")"
           ISSUE_BODY="$(jq -r '.body // ""' "$RUNNER_TEMP/issue.json")"
+          ISSUE_IMAGES="$(cat "$RUNNER_TEMP/issue-images.md" 2>/dev/null || true)"
           ASSUMPTIONS=''
           if [[ "$REFINEMENT_EXHAUSTED" == 'true' ]]; then
             ASSUMPTIONS='The requirements may still be incomplete: where the issue is unclear, make the
@@ -202,9 +208,10 @@ jobs:
             HANDOFF="$(cat "$RUNNER_TEMP/requirements-handoff.md")
           Start from these findings instead of researching the repository again."
           fi
-          # Mockups are committed to the repository and referenced from the issue.
+          # Mockups are committed to the repository and referenced from the issue, or attached to
+          # the issue as images (listed after the issue body).
           MOCKUPS='When the issue references mockups, screenshots, or designs of the expected UI (files in
-          this repository), the delivered UI must match them:
+          this repository, or images attached to the issue), the delivered UI must match them:
           - Before coding, open every mockup and list, screen by screen, the layout (regions,
             columns, alignment, order), every component, every visible text (exact wording),
             colors, typography, spacing, icons, and the states shown.
@@ -252,6 +259,8 @@ jobs:
 
           Issue body:
           $ISSUE_BODY
+
+          $ISSUE_IMAGES
           PROMPT
           copilot --prompt "$(cat "$RUNNER_TEMP/prompt.txt")" \
             ${SQUADRON_MODEL:+--model "$SQUADRON_MODEL"} --allow-all-tools --no-ask-user --secret-env-vars=COPILOT_GITHUB_TOKEN --silent
@@ -365,6 +374,8 @@ jobs:
           gh issue view "${PR_HEAD_REF#squadron/issue-}" --repo "$GITHUB_REPOSITORY" \
             --json title,body,labels > "$RUNNER_TEMP/issue.json"
           bash "$HELPERS/read-issue-directives.sh" "$RUNNER_TEMP/issue.json"
+          # Images attached to the issue as artifacts, saved under product/.squadron/issue-images/.
+          bash "$HELPERS/fetch-issue-images.sh" "${PR_HEAD_REF#squadron/issue-}" product "$RUNNER_TEMP/issue-images.md"
           # Only the most recent reviewer or tester report decides what the coder does. Only
           # comments posted with SQUADRON_GITHUB_TOKEN count, so nobody else can request a merge.
           SQUADRON_LOGIN="$(gh api user --jq '.login')"
@@ -492,6 +503,7 @@ jobs:
         run: |
           ISSUE_TITLE="$(jq -r '.title' "$RUNNER_TEMP/issue.json")"
           ISSUE_BODY="$(jq -r '.body // ""' "$RUNNER_TEMP/issue.json")"
+          ISSUE_IMAGES="$(cat "$RUNNER_TEMP/issue-images.md" 2>/dev/null || true)"
           CONFLICTS="$(cat "$RUNNER_TEMP/conflicts.txt")"
           cat > "$RUNNER_TEMP/prompt.txt" <<PROMPT
           This pull request was reviewed and tested, but it conflicts with its base branch
@@ -513,6 +525,8 @@ jobs:
 
           Issue body:
           $ISSUE_BODY
+
+          $ISSUE_IMAGES
           PROMPT
           copilot --prompt "$(cat "$RUNNER_TEMP/prompt.txt")" \
             ${SQUADRON_MODEL:+--model "$SQUADRON_MODEL"} --allow-all-tools --no-ask-user --secret-env-vars=COPILOT_GITHUB_TOKEN --silent
@@ -575,6 +589,7 @@ jobs:
         run: |
           ISSUE_TITLE="$(jq -r '.title' "$RUNNER_TEMP/issue.json")"
           ISSUE_BODY="$(jq -r '.body // ""' "$RUNNER_TEMP/issue.json")"
+          ISSUE_IMAGES="$(cat "$RUNNER_TEMP/issue-images.md" 2>/dev/null || true)"
           FEEDBACK="$(cat "$RUNNER_TEMP/feedback.md")"
           cat > "$RUNNER_TEMP/prompt.txt" <<PROMPT
           Continue work on this existing pull request. Use the linked issue as the requirements
@@ -596,6 +611,8 @@ jobs:
 
           Issue body:
           $ISSUE_BODY
+
+          $ISSUE_IMAGES
 
           Automation feedback:
           $FEEDBACK

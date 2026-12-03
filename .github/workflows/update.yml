@@ -68,6 +68,7 @@ jobs:
             .github/scripts/detect-stack.sh
             .github/scripts/extract-requirements-report.py
             .github/scripts/extract-review-report.py
+            .github/scripts/fetch-issue-images.sh
             .github/scripts/install-dependencies.sh
             .github/scripts/publish-screenshots.sh
             .github/scripts/read-issue-directives.sh

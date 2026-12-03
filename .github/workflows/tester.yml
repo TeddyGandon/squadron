@@ -46,6 +46,8 @@ jobs:
           gh issue view "$issue_number" --repo "$GITHUB_REPOSITORY" \
             --json title,body,labels > "$RUNNER_TEMP/issue.json"
           bash "$HELPERS/read-issue-directives.sh" "$RUNNER_TEMP/issue.json"
+          # Images attached to the issue as artifacts, saved under product/.squadron/issue-images/.
+          bash "$HELPERS/fetch-issue-images.sh" "$issue_number" product "$RUNNER_TEMP/issue-images.md"
           # Cost: once the tester has run on this pull request (pass or fail), its tests are on
           # the branch. Later runs (after a fix or a conflict resolution) only rerun the suite
           # instead of starting a new test-writing session.
@@ -115,9 +117,11 @@ jobs:
         run: |
           ISSUE_TITLE="$(jq -r '.title' "$RUNNER_TEMP/issue.json")"
           ISSUE_BODY="$(jq -r '.body // ""' "$RUNNER_TEMP/issue.json")"
+          ISSUE_IMAGES="$(cat "$RUNNER_TEMP/issue-images.md" 2>/dev/null || true)"
           cat > "$RUNNER_TEMP/prompt.txt" <<PROMPT
-          You are the test engineer. Use only the linked issue title and body below, and the mockups
-          or other repository files the issue references, as the source of requirements. Do not read
+          You are the test engineer. Use only the linked issue title and body below, the images
+          attached to the issue (listed after the body), and the mockups or other repository files
+          the issue references, as the source of requirements. Do not read
           or rely on documentation, README files, the pull request description, review comments,
           or summaries from the coder or reviewer. You may inspect implementation code and existing
           tests only to identify test setup and code entry points; do not infer expected behavior
@@ -164,6 +168,8 @@ jobs:
 
           Issue body:
           $ISSUE_BODY
+
+          $ISSUE_IMAGES
           PROMPT
           copilot --prompt "$(cat "$RUNNER_TEMP/prompt.txt")" \
             ${SQUADRON_MODEL:+--model "$SQUADRON_MODEL"} --allow-all-tools --no-ask-user --secret-env-vars=COPILOT_GITHUB_TOKEN --silent
@@ -180,6 +186,7 @@ jobs:
         run: |
           ISSUE_TITLE="$(jq -r '.title' "$RUNNER_TEMP/issue.json")"
           ISSUE_BODY="$(jq -r '.body // ""' "$RUNNER_TEMP/issue.json")"
+          ISSUE_IMAGES="$(cat "$RUNNER_TEMP/issue-images.md" 2>/dev/null || true)"
           cat > "$RUNNER_TEMP/prompt.txt" <<PROMPT
           The pull request for this issue changed since its screenshots were taken. Take them again.
           Do not write tests and do not change any repository file. Start the application locally,
@@ -197,6 +204,8 @@ jobs:
 
           Issue body:
           $ISSUE_BODY
+
+          $ISSUE_IMAGES
           PROMPT
           copilot --prompt "$(cat "$RUNNER_TEMP/prompt.txt")" \
             ${SQUADRON_REFINEMENT_MODEL:+--model "$SQUADRON_REFINEMENT_MODEL"} --allow-all-tools --no-ask-user --secret-env-vars=COPILOT_GITHUB_TOKEN --silent

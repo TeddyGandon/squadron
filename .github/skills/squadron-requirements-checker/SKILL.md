@@ -16,7 +16,7 @@ This skill only assesses. Never edit repository files, create branches, or conta
 ## Procedure
 
 1. **Identify the issue type** from the title prefix or body headings: Feature, Technical task, or Bug. If none applies, assess against the closest type.
-2. **Read the whole issue and the mockups it references.** Note every stated behavior, acceptance criterion, constraint, non-goal, and reference. Mockups and designs are committed to the repository: open every one the issue references. A mockup answers most questions about layout, labels, fields, and states.
+2. **Read the whole issue and the mockups it references.** Note every stated behavior, acceptance criterion, constraint, non-goal, and reference. Mockups and designs are committed to the repository, or attached to the issue as images listed after the issue body (saved under `.squadron/issue-images/`): open every one. A mockup answers most questions about layout, labels, fields, and states.
 3. **Research the repository, scoped to the issue.** Search the code, tests, and documentation for the components, behaviors, commands, files, or errors the issue mentions. Read the closest implementations rather than relying on filenames. Use this to find:
    - names in the issue (files, functions, endpoints, settings, screens) that do not exist and are not clearly meant to be created;
    - requested behavior that already exists, or that contradicts current code or docs, without the issue saying which one should win;
@@ -33,7 +33,7 @@ This skill only assesses. Never edit repository files, create branches, or conta
 - **Acceptance criteria:** present, observable, and testable from outside the code (inputs, outputs, messages, files, exit codes, UI states). Vague words such as "fast", "better", "properly", "user-friendly", "handle errors" are quantified or described.
 - **Scope:** it is clear what is in and out of scope. Optional ideas ("maybe", "could also", "nice to have") are not mixed into required behavior without saying which they are.
 - **No contradictions:** between sections, between criteria, or with the referenced sources, unless the issue states which source takes precedence.
-- **Self-contained:** anything needed to implement or verify is in the body or in repository files it references (mockups are committed to the repository: use them). A reference the coder cannot open (a private external URL, a conversation) is blocking only when the requirement depends on its content and nothing else in the issue describes it.
+- **Self-contained:** anything needed to implement or verify is in the body or in repository files it references (mockups are committed to the repository or attached to the issue as images: use them). A reference the coder cannot open (a private external URL, a conversation) is blocking only when the requirement depends on its content and nothing else in the issue describes it.
 - **Decisions not left open:** when the issue lists alternatives or open questions ("A or B?", "TBD", "to be confirmed"), the choice is made or explicitly delegated to the implementer.
 
 ### Feature
