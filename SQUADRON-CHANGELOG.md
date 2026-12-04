@@ -1,5 +1,9 @@
 # Squadron Changelog
 
+## 2026-12-04
+
+- **Screenshots are more reliable, and their absence is explained.** The tester tries harder to start the application (the project's start, dev, or preview script, missing dependencies installed, `.env.example` or placeholder settings). When it takes no screenshots, it says why: for an issue that changes no UI, a line in its pull request comment; for a UI change it could not capture, a comment on the issue with the reason. In that case it also tries again on its next run of the pull request, which it did not do before.
+
 ## 2026-12-03
 
 - **Mockups as issue images.** Mockups no longer have to be committed: attach them to the issue as images from Squadron Vibe's issue form (Artifacts block). The requirements check, the coder, the reviewer, and the tester receive them like committed mockups. Run **Squadron Update** to get the new `fetch-issue-images.sh` script. See [Mockups](USAGE.md#mockups).

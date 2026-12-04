@@ -58,6 +58,8 @@ For the best results, say in the issue which mockup (or page) shows which screen
 
 When an issue changes a user interface, the tester starts the application and takes screenshots of the screens the acceptance criteria describe. They are posted on the issue in a `Squadron tester screenshots` comment, with one caption per screenshot and whether the tests passed, and the tester's pull request comment links to it. They are taken again when the pull request changes.
 
+When the tester takes no screenshots, it says why. If the issue changes no user interface, its pull request comment says so and later runs do not try again. If the issue changes a UI but the tester could not start the application or reach the screens, it comments the reason on the issue (once, until screenshots are published again) and tries again on its next run of the pull request, after a fix or a conflict resolution. To help it, make sure the application can start on a CI runner without secrets (a start, dev, or preview script, and an `.env.example` with placeholder values), or describe in the issue body how to start it and which screens to open.
+
 The images are stored on a `squadron-screenshots` branch that Squadron creates and never merges (deleting it breaks the images in old comments), and are kept for 30 days as a workflow artifact. If a branch protection rule blocks pushes to that branch, only the artifact is available.
 
 ## Fewer questions, fewer credits
