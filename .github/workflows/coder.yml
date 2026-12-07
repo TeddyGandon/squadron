@@ -1,4 +1,7 @@
 name: Squadron
+# Runs started by an issue event are named after the issue, number included (Squadron Vibe uses
+# it to show them on the issue); runs started by a pull request event keep its title.
+run-name: "${{ github.event_name == 'issues' && format('Issue #{0}: {1}', github.event.issue.number, github.event.issue.title) || github.event.pull_request.title }}"
 
 # Single event router: every issue/PR event lands here and starts at most one role job.
 on:
