@@ -6,6 +6,7 @@
 
 ## 2026-12-03
 
+- Runs started by an issue event are now named `Issue #<n>: <title>` in the Actions tab, so each run shows which issue started it. Squadron Vibe uses the name to list them on the issue.
 - **Mockups as issue images.** Mockups no longer have to be committed: attach them to the issue as images from Squadron Vibe's issue form (Artifacts block). The requirements check, the coder, the reviewer, and the tester receive them like committed mockups. Run **Squadron Update** to get the new `fetch-issue-images.sh` script. See [Mockups](USAGE.md#mockups).
 - **Even fewer AI credits per issue.**
   - The agents stop looping sooner: the coder now fixes blocking reviews at most 2 times (was 3) and test failures at most once (was 2) per pull request before asking a person. Change the limits with the new variables `SQUADRON_MAX_REVIEW_FIX_ROUNDS` and `SQUADRON_MAX_TEST_FIX_ROUNDS`.
